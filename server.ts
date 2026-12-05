@@ -7,7 +7,6 @@ import { GoogleGenAI, InteractionStatus, Modality, ThinkingLevel } from '@google
 import type { Content, LiveServerMessage } from '@google/genai';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { createServer as createViteServer } from 'vite';
 import type {
   ArchitectGuardrails,
   InlineCardData,
@@ -1816,6 +1815,7 @@ export async function createAppServer(): Promise<http.Server> {
   });
 
   if (!IS_PROD) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false },
       appType: 'spa',
