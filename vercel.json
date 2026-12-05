@@ -1,0 +1,13 @@
+{
+  "rewrites": [
+    {
+      "source": "/pay/:ref",
+      "destination": "/api/pay/:ref"
+    }
+  ],
+  "functions": {
+    "api/[...path].ts": {
+      "maxDuration": 300
+    }
+  }
+}

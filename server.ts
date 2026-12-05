@@ -152,7 +152,7 @@ function formatApiError(err: unknown): { status: number; message: string } {
   };
 }
 
-async function startServer() {
+export async function createAppServer(): Promise<http.Server> {
   // Single safe startup pass: hydrates/seeds Neon PostgreSQL when DATABASE_URL is configured
   await procurementStore.initDatabase();
   await authAndVendors.init();
@@ -1215,14 +1215,16 @@ async function startServer() {
   });
 
   // Shareable short payment URL: redirects safely to relative SPA checkout route
-  app.get('/pay/:ref', (req, res) => {
+  const redirectPayPage = (req: express.Request, res: express.Response): void => {
     const ref = String(req.params.ref || '').trim();
     if (ref === 'demo' || razorpayPayments.isValidOrderId(ref)) {
       res.redirect(302, `/?pay=${encodeURIComponent(ref)}`);
       return;
     }
     res.redirect(302, '/?pay=demo');
-  });
+  };
+  app.get('/pay/:ref', redirectPayPage);
+  app.get('/api/pay/:ref', redirectPayPage);
 
   /* --- 4-Digit Handover PIN Verification (Tenant Scoped) --- */
   app.post('/api/orders/verify-pin', (req, res) => {
@@ -1827,12 +1829,18 @@ async function startServer() {
     });
   }
 
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`RestroMart AI server running on http://0.0.0.0:${PORT}`);
-  });
+  return server;
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start RestroMart AI server:', err);
-  process.exit(1);
-});
+if (process.env.VERCEL !== '1') {
+  createAppServer()
+    .then((server) => {
+      server.listen(PORT, '0.0.0.0', () => {
+        console.log(`RestroMart AI server running on http://0.0.0.0:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start RestroMart AI server:', err);
+      process.exit(1);
+    });
+}
